@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b2a24">
+<title>DinoMeter</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0b2a24;--bg2:#12423a;--card:#fff7df;--ink:#10231f;--g:#5be37d;--y:#ffd24d;--o:#ff9f43;--p:#ff6fa5;--b:#4fc3ff;--line:3px solid #0a1a17}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(700px 420px at 50% -8%,#1f6a5a,transparent 70%),var(--bg);color:#fff;font:600 16px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;padding-bottom:92px;overflow-x:hidden}
+main{max-width:480px;margin:0 auto;padding:14px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.logo{font:900 22px system-ui}.logo span{color:var(--g)}
+.chip{background:var(--bg2);border:2px solid rgba(255,255,255,.15);border-radius:99px;padding:6px 12px;font:800 13px system-ui}
+.card{background:var(--card);color:var(--ink);border:var(--line);border-radius:22px;box-shadow:4px 4px 0 #0a1a17;padding:14px;margin-bottom:14px}
+.card.g{background:var(--g)}.card.y{background:var(--y)}.card.b{background:var(--b)}.card.p{background:var(--p)}
+.card.dk{background:var(--bg2);color:#fff;border-color:rgba(255,255,255,.18);box-shadow:none}
+h2{font:900 22px system-ui;margin:2px 0 10px}
+.note{font-size:13px;opacity:.75;font-weight:600}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.btn{display:block;width:100%;background:var(--y);color:var(--ink);font:900 17px system-ui;border:var(--line);border-radius:16px;padding:13px;box-shadow:3px 3px 0 #0a1a17;cursor:pointer}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0a1a17}
+.btn[disabled]{opacity:.45;box-shadow:none}.btn.g{background:var(--g)}.btn.b{background:var(--b)}.btn.w{background:#fff}.btn.sm{width:auto;padding:8px 14px;font-size:14px}
+.btn+.btn{margin-top:10px}
+.hero{text-align:center}
+.dino{width:150px;height:112px;margin:0 auto;display:block}
+.lvl{font:900 26px system-ui;margin-top:4px}
+.pts{font:900 44px system-ui;line-height:1}
+.bar{height:20px;background:rgba(0,0,0,.15);border:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--g),var(--o));transition:width .5s}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.stat{background:rgba(255,255,255,.55);border:2px solid rgba(0,0,0,.15);border-radius:14px;padding:8px 2px;text-align:center}
+.stat b{display:block;font:900 17px system-ui}.stat span{font-size:11px;opacity:.7}
+.tab{display:none}.tab.on{display:block}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0a1a17;border-top:3px solid #000;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:none;border:0;color:#7da89f;padding:9px 0 7px;font:800 11px system-ui;cursor:pointer}
+nav button .e{display:block;font-size:22px}nav button.on{color:var(--y)}
+.wheelbox{position:relative;width:260px;height:260px;margin:6px auto 14px}
+.wheel{width:100%;height:100%;border-radius:50%;border:var(--line);box-shadow:4px 4px 0 #0a1a17;transition:transform 4s cubic-bezier(.12,.7,.1,1);position:relative;background:conic-gradient(#ffd24d 0 60deg,#5be37d 60deg 120deg,#4fc3ff 120deg 180deg,#ff6fa5 180deg 240deg,#ff9f43 240deg 300deg,#c9a8ff 300deg 360deg)}
+.wheel b{position:absolute;left:50%;top:50%;width:0;height:0;color:var(--ink);font:900 20px system-ui}
+.wheel b span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap}
+.ptr{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-size:34px;z-index:2;filter:drop-shadow(0 2px 0 #000)}
+.task{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:2px dashed rgba(0,0,0,.15)}
+.task:last-child{border:0}.task .t{flex:1}.task .t b{display:block}.task .t span{font-size:13px;opacity:.7}
+.lb{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:2px dashed rgba(0,0,0,.15)}.lb:last-child{border:0}
+.lb .n{width:30px;text-align:center;font-weight:900}.lb .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}.lb .sc{font-weight:900}.lb.me{background:rgba(91,227,125,.4);border-radius:10px}
+.seg{display:flex;gap:8px;margin-bottom:10px}.seg button{flex:1;background:var(--bg2);color:#fff;border:2px solid rgba(255,255,255,.2);border-radius:99px;padding:8px;font:800 14px system-ui}.seg button.on{background:var(--y);color:var(--ink);border-color:#000}
+.lvls{display:grid;gap:6px}.lvls div{display:flex;justify-content:space-between;background:rgba(255,255,255,.55);border-radius:12px;padding:8px 12px;font-size:14px;font-weight:800}
+img.share{width:100%;border-radius:16px;margin-top:10px;display:none;border:var(--line)}
+.toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:#fff;color:#000;border:var(--line);border-radius:99px;padding:10px 18px;font-weight:800;opacity:0;pointer-events:none;transition:.2s;z-index:9;text-align:center;max-width:90%}.toast.on{opacity:1}
+input.id{width:100%;font:700 16px system-ui;padding:12px;border-radius:12px;border:var(--line);margin:8px 0}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}.sw input{width:22px;height:22px}
+.quick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+.q{background:var(--bg2);border:2px solid rgba(255,255,255,.18);border-radius:16px;padding:10px 0;text-align:center;font:800 11px system-ui;color:#fff;cursor:pointer}.q .e{display:block;font-size:22px;margin-bottom:2px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:flex-end;justify-content:center;z-index:20}.modal.on{display:flex}
+.sheet{background:var(--card);color:var(--ink);width:100%;max-width:480px;border:var(--line);border-radius:24px 24px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet h2{margin-top:0}.sheet .btn+.btn{margin-top:10px}
+.ach{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:2px dashed rgba(0,0,0,.15)}.ach:last-child{border:0}.ach .t{flex:1}.ach.lock{opacity:.45}
+.pass{background:linear-gradient(160deg,#10231f,#1f6a5a);color:#fff;border:3px solid var(--y);border-radius:22px;padding:16px;text-align:center}
+.pass .no{font:900 34px system-ui;color:var(--y)}
+.warn{background:#ffe3e3;color:#6b1a1a}
+.lg{display:flex;gap:6px;justify-content:space-between;margin:8px 0}.lg span{flex:1;text-align:center;background:rgba(255,255,255,.55);border-radius:12px;padding:6px 0;font-size:11px;font-weight:800}.lg span{white-space:pre-line}.lg span.on{background:var(--y);outline:3px solid #0a1a17}
+.pop{animation:pop .5s}@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+</style></head><body>
+<main>
+<div class="top"><div class="logo">Dino<span>Meter</span></div><div class="chip" id="who">…</div></div>
+
+<section class="tab on" id="t-home">
+ <div class="card warn" id="young" style="display:none"><b>Account under 6 months</b><p class="note" style="color:#6b1a1a">Telegram accounts newer than 6 months get a score of 0, and the Vault stays locked. You can still use daily rewards and spins. This is an estimate and can be off by a few months.</p></div>
+ <div class="card g hero">
+  <svg class="dino" id="dsvg" viewBox="120 90 580 440"><g id="dino">   <!-- back spikes -->   <g fill="#ffb84d" stroke="#0d1b2a" stroke-width="10" stroke-linejoin="round">     <path d="M250 250 L300 150 L350 235 Z"/>     <path d="M345 215 L405 110 L455 215 Z"/>     <path d="M450 215 L515 120 L560 235 Z"/>   </g>   <!-- head -->   <path d="M170 330 C170 250 240 215 330 215 L470 215 C580 215 660 270 660 360 C660 450 590 500 490 500 L300 500 C220 500 170 430 170 330 Z" fill="#5be37d" stroke="#0d1b2a" stroke-width="12" stroke-linejoin="round"/>   <!-- belly/jaw -->   <path d="M290 500 C230 500 190 455 178 400 C260 440 420 450 650 410 C640 465 580 500 490 500 Z" fill="#b8f5a8" stroke="#0d1b2a" stroke-width="10" stroke-linejoin="round"/>   <!-- cheek -->   <circle cx="330" cy="400" r="26" fill="#ff8fa3" opacity=".85"/>   <!-- eye -->   <circle cx="395" cy="320" r="50" fill="#fff" stroke="#0d1b2a" stroke-width="10"/>   <circle cx="410" cy="322" r="24" fill="#0d1b2a"/>   <circle cx="419" cy="312" r="8" fill="#fff"/>   <!-- nostril + smile -->   <ellipse cx="610" cy="320" rx="11" ry="15" fill="#0d1b2a"/>   <path d="M470 420 C520 450 590 445 625 410" fill="none" stroke="#0d1b2a" stroke-width="10" stroke-linecap="round"/>   <!-- little teeth -->   <path d="M540 440 l12 22 l12 -22 M585 432 l11 20 l11 -22" fill="#fff" stroke="#0d1b2a" stroke-width="6" stroke-linejoin="round"/> </g> </svg>
+  <div class="lvl" id="lvl">…</div>
+  <div class="note" id="yrs" style="color:#10231f;opacity:.85"></div>
+  <div class="stats">
+   <div class="stat"><b id="score">0</b><span>Dino score</span></div>
+   <div class="stat"><b id="s-join">—</b><span>Joined (est.)</span></div>
+   <div class="stat"><b id="s-rank">—</b><span>Rank</span></div>
+  </div>
+ </div>
+ <div class="quick">
+  <button class="q" data-sheet="pass"><span class="e">🪪</span>Pass</button>
+  <button class="q" data-sheet="ach"><span class="e">🏅</span>Awards</button>
+  <button class="q" data-sheet="code"><span class="e">🔑</span>Code</button>
+  <button class="q" data-sheet="battle"><span class="e">⚔️</span>Battle</button>
+  <button class="q" data-sheet="card"><span class="e">🎴</span>Card</button>
+ </div>
+ <div class="card b" id="battlecard" style="display:none"><b id="btitle">⚔️ Battle</b><div class="note" id="btext" style="color:#10231f"></div></div>
+ <div class="card y">
+  <div class="row"><b style="font-size:18px">⛏️ Dino Vault</b><span class="chip" style="color:#fff" id="rate">+0/h</span></div>
+  <div class="pts" id="vpts" style="margin-top:8px">0</div>
+  <div class="bar"><i id="vbar"></i></div>
+  <div class="note" id="vnote">Fills for 8 hours. Older account = faster.</div>
+  <button class="btn g" id="vclaim" style="margin-top:10px">Claim points</button>
+ </div>
+ <div class="card dk row"><div><div class="note">Your Dino Points</div><div class="pts" id="pts">0</div></div><div style="text-align:right"><button class="btn w sm" id="daily">📅 Daily +10</button><div class="note" id="streak" style="margin-top:4px"></div></div></div>
+ <div class="card dk" id="walletcard"><div class="row"><b>👛 TON Wallet</b><span class="chip" id="wstat">Not connected</span></div>
+  <div id="ton-btn" style="margin:10px 0"></div>
+  <div class="note" id="wnote">Connect your TON wallet (optional). Wallets older than 6 months get a one-time bonus.</div></div>
+ <div class="card y" id="club"><div class="row"><b style="font-size:18px">🏁 Dino Club</b><span class="chip" style="color:#fff" id="clubstat">0/3</span></div>
+  <p class="note" style="color:#10231f;margin:6px 0">Finish the missions to become an eligible member. No token, airdrop or prize exists today and nothing is promised. These are just fun missions.</p>
+  <div id="missions"></div></div>
+ <div class="card"><b>Today</b>
+  <div class="task"><span style="font-size:24px">📅</span><div class="t"><b>Daily reward</b><span id="dnote"></span></div></div>
+ </div>
+ <div class="card b"><div class="row"><b>Share your Dino card</b><button class="btn w sm" id="sharebtn">📤 Share</button></div>
+  <img class="share" id="shareimg" alt="Your card"><p class="note" id="shnote" style="display:none;margin-top:6px">Press and hold the image to save it.</p></div>
+ <div class="card" id="manual" style="display:none"><b>Open in Telegram to see your own Dino</b>
+  <p class="note">You are in a normal browser. Enter any Telegram number to try.</p>
+  <input class="id" id="manid" inputmode="numeric" placeholder="e.g. 123456789"><button class="btn" id="manbtn">Check</button></div>
+ <p class="note" style="text-align:center">Account age is an estimate from your Telegram number (can be off by about a year). Dino Points are just for fun: no money value, no promises.</p>
+</section>
+
+<section class="tab" id="t-spin">
+ <h2>🎡 Dino Spin</h2>
+ <div class="card"><div class="wheelbox"><div class="ptr">🔻</div><div class="wheel" id="wheel"></div></div>
+  <button class="btn g" id="spinbtn">Spin</button><p class="note" id="spinnote" style="text-align:center;margin-top:8px">One free spin every 4 hours.</p></div>
+ <div class="card p"><b>🎁 Mystery spin</b><p class="note" style="color:#10231f">Finish all 3 tasks or bring a friend who finishes step 1. Once every 24 hours, prizes up to 1,000.</p>
+  <button class="btn g" id="mystbtn" style="margin-top:8px">Open mystery box</button><p class="note" id="mystnote" style="margin-top:6px;color:#10231f"></p></div>
+</section>
+
+<section class="tab" id="t-tasks">
+ <h2>✅ Tasks</h2>
+ <div class="card" id="tasks"></div>
+ <p class="note">We cannot check tasks automatically, so please be honest. Points are for fun only.</p>
+</section>
+
+<section class="tab" id="t-friends">
+ <h2>👥 Friends</h2>
+ <div class="card p"><b>Friends: +50 when they join, +300 and a bonus spin when they finish step 1</b><p class="note" style="color:#10231f">Step 1 = 3 tasks + first daily reward. Each friend also makes your spin timer 0.3% faster. Only friends whose Telegram account is older than 6 months count.</p>
+  <div class="stats"><div class="stat"><b id="finv">0</b><span>Friends</span></div><div class="stat"><b id="fstep">0</b><span>Finished step 1</span></div><div class="stat"><b id="fnew">0</b><span>To claim</span></div></div><div class="note" id="fspin" style="margin-top:8px;color:#10231f"></div></div>
+ <button class="btn g" id="invbtn">👥 Invite friends</button>
+ <button class="btn w" id="fclaim">Claim friend points</button>
+ <button class="btn b" id="copybtn">🔗 Copy my link</button>
+</section>
+
+<section class="tab" id="t-top">
+ <h2>🏆 Top</h2>
+ <div class="seg"><button class="on" data-m="score">Oldest</button><button data-m="pts">Points</button><button data-m="wkKey">This week</button></div>
+ <div class="card" id="lgcard" style="display:none"></div>
+ <div class="card" id="lb"><p class="note">Loading…</p></div>
+ <div class="card"><b>Dino levels</b><div class="lvls" id="levels" style="margin-top:8px"></div></div>
+ <div class="card dk"><b>Privacy</b>
+  <label class="sw"><span>Hide my name on the board</span><input type="checkbox" id="hide"></label>
+  <p class="note">We keep only your Telegram number, first name (if shown), score and points. No phone number, messages or contacts. No tokens, prizes or payments.</p></div>
+</section>
+</main>
+<nav>
+ <button class="on" data-t="home"><span class="e">🦖</span>Home</button>
+ <button data-t="spin"><span class="e">🎡</span>Spin</button>
+ <button data-t="tasks"><span class="e">✅</span>Tasks</button>
+ <button data-t="friends"><span class="e">👥</span>Friends</button>
+ <button data-t="top"><span class="e">🏆</span>Top</button>
+</nav>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
+<script type="module">
+let initializeApp,getAuth,signInAnonymously,onAuthStateChanged,getFirestore,doc,getDoc,setDoc,collection,query,orderBy,limit,getDocs,getCountFromServer,where,fbOk=false;
+try{const [A,B,C]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")]);
+ ({initializeApp}=A);({getAuth,signInAnonymously,onAuthStateChanged}=B);({getFirestore,doc,getDoc,setDoc,collection,query,orderBy,limit,getDocs,getCountFromServer,where}=C);fbOk=true}catch(e){}
+/* ===== CONFIG ===== */
+const BOT="DinoMeter_bot", APP="app";
+const CH="https://t.me/DinoMeter", XURL="https://x.com/DinoMeter", YT="https://youtube.com/@DinoMeter";
+const FB={apiKey:"AIzaSyAQvGB74lFrMESBYVbQ2YwkTsnJEtDFhug",authDomain:"dinometer-fadef.firebaseapp.com",projectId:"dinometer-fadef",storageBucket:"dinometer-fadef.firebasestorage.app",messagingSenderId:"544070350167",appId:"1:544070350167:web:b6fb8679ff913e2c703a12"};
+const H=3600000,DAY=864e5,YEAR=31557600000,MIN_AGE=0.5;
+/* ===== age estimate (rough anchors, +-1 year) ===== */
+const ANCH=[[1,"2013-08-14"],[2768409,"2013-11-01"],[11538514,"2014-02-01"],[44634663,"2014-05-01"],[101260938,"2015-03-01"],[148670295,"2016-03-01"],[222021233,"2016-08-01"],[297621225,"2017-02-01"],[400169472,"2017-10-01"],[805158066,"2019-02-01"],[1974255900,"2021-08-01"],[5000000000,"2022-11-01"],[6000000000,"2023-10-01"],[7000000000,"2024-08-01"],[8000000000,"2025-06-01"],[8500000000,"2026-01-01"]].map(([i,d])=>[i,Date.parse(d)]);
+function estDate(id){id=Math.max(1,Number(id)||1);const L=ANCH[ANCH.length-1];if(id>=L[0])return Math.min(Date.now(),L[1]+(id-L[0])/1e9*270*864e5);for(let k=1;k<ANCH.length;k++){if(id<=ANCH[k][0]){const[a,ta]=ANCH[k-1],[b,tb]=ANCH[k];return ta+(tb-ta)*(id-a)/(b-a)}}return Date.now()}
+const LEVELS=[{n:"Egg",e:"🥚",min:0},{n:"Baby Dino",e:"🐣",min:1},{n:"Dino",e:"🦕",min:3},{n:"T-Rex",e:"🦖",min:6},{n:"Ancient King",e:"👑",min:9}];
+const LEAGUES=[{n:"Stone",e:"🪨",min:0},{n:"Bronze",e:"🥉",min:300},{n:"Iron",e:"⚙️",min:1000},{n:"Golden",e:"🥇",min:3000},{n:"Diamond",e:"💎",min:8000}];
+function calc(id,prem){const years=Math.max(0,(Date.now()-estDate(id))/YEAR);const young=years<MIN_AGE;const score=young?0:Math.min(100,Math.round(years/12*100)+(prem?5:0));let li=0;LEVELS.forEach((l,i)=>{if(years>=l.min)li=i});return{years,score,li,young,joined:new Date(estDate(id)).getFullYear()}}
+const eraOf=y=>y<=2014?"Founding era":y<=2017?"Early era":y<=2020?"Classic era":y<=2022?"Growth era":"Newbie era";
+/* ===== helpers ===== */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2400)}
+const tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor("#0b2a24");tg.setBackgroundColor&&tg.setBackgroundColor("#0b2a24")}catch(e){}}
+const tu=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user, sp=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param;
+const fmt=n=>Math.floor(n).toLocaleString("en-US");
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const weekId=()=>Math.floor((Date.now()-4*DAY)/(7*DAY));
+const weekEnd=()=>(weekId()+1)*7*DAY+4*DAY;
+/* ===== state ===== */
+let me=null,res=null,S=null,db=null,uid=null,saveT=null,topMode="score",invCount=0,stepCount=0,spinning=false,rot=0,tcui=null,walletAddr="";
+const pend={};
+const defS=()=>({pts:0,vaultAt:Date.now(),spinAt:0,streak:0,lastDaily:"",done:[],claimedInv:0,claimedStep:0,bonusSpins:0,mystAt:0,spins:0,claims:0,shared:0,codes:[],wk:0,wkId:0,no:0,wallet:"",walletBonus:false,lastTag:"",welcome:false,hide:false,stepSent:false,tagSince:0,tagDone:false,bioDone:false,lastStory:"",storyAt:0});
+function load(){try{const s=JSON.parse(localStorage.getItem("dm_"+me.id));if(s&&typeof s.pts==="number")return Object.assign(defS(),s)}catch(e){}return defS()}
+function persist(){try{localStorage.setItem("dm_"+me.id,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(push,900)}
+function addPts(n,noWeek){S.pts+=n;if(!noWeek){const w=weekId();if(S.wkId!==w){S.wkId=w;S.wk=0}S.wk+=n}}
+const wkKey=()=>S.wkId*1e7+Math.min(9999999,S.wk);
+async function push(){if(!db||!uid||!tu||!res)return;try{await setDoc(doc(db,"users",uid),{tgId:me.id,name:S.hide?"":me.name,hide:!!S.hide,score:res.score,years:Math.round(res.years*10)/10,level:res.li,pts:Math.floor(S.pts),vaultAt:S.vaultAt,spinAt:S.spinAt,streak:S.streak,lastDaily:S.lastDaily,done:S.done,claimedInv:S.claimedInv,claimedStep:S.claimedStep,bonusSpins:S.bonusSpins,mystAt:S.mystAt,spins:S.spins,claims:S.claims,shared:S.shared,codes:S.codes.slice(0,50),wkKey:wkKey(),no:S.no,lastTag:S.lastStory,elig:eligible(),bio:!!S.bioDone,tagDone:!!S.tagDone,t:Date.now()})}catch(e){}}
+/* ===== tabs / sheets ===== */
+$$("nav button").forEach(b=>b.onclick=()=>go(b.dataset.t));
+function go(t){$$("nav button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));$$(".tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));window.scrollTo(0,0);if(t==="top")loadLb();if(t==="friends")loadFriends()}
+function sheet(...kids){$("#sheet").replaceChildren(...kids);$("#modal").classList.add("on")}
+function closeSheet(){$("#modal").classList.remove("on")}
+$("#modal").onclick=e=>{if(e.target.id==="modal")closeSheet()};
+$("#levels").replaceChildren(...LEVELS.map(l=>{const d=el("div");d.append(el("span",null,l.e+" "+l.n),el("span",null,l.min?l.min+"+ years":"under 1 year"));return d}));
+/* ===== start ===== */
+function start(id,name,prem){me={id:Number(id),name:(name||"").slice(0,24),premium:!!prem};res=calc(me.id,me.premium);S=load();
+ if(!S.welcome){S.welcome=true;const b=res.young?0:Math.round(res.years*100);addPts(b,true);if(b)toast("Welcome bonus: +"+b+" points for your account age!")}
+ $("#hide").checked=!!S.hide;paint();persist();registerRef();battleInit();initTon()}
+function boot(){if(tu)start(tu.id,tu.first_name,tu.is_premium);
+ else{$("#manual").style.display="block";$("#manbtn").onclick=()=>{const v=$("#manid").value.trim();if(!/^\d{1,12}$/.test(v))return toast("Enter a number");start(v,"Guest",false)};const q=new URLSearchParams(location.search).get("id");if(q&&/^\d{1,12}$/.test(q))start(q,"Guest",false)}}
+$("#hide").onchange=e=>{S.hide=e.target.checked;persist()};
+/* ===== painting ===== */
+const rate=()=>res.young?0:5+2*Math.floor(res.years);
+const vault=()=>Math.floor(Math.min(8,(Date.now()-S.vaultAt)/H)*rate());
+const spinInt=()=>4*H*(1-Math.min(0.7,0.003*invCount));
+const tagOk=()=>!!(tu&&/dino/i.test(tu.first_name||""));
+function paint(){if(!res)return;const L=LEVELS[res.li];$("#who").textContent=me.name||"Dino";$("#lvl").textContent=L.e+" "+L.n;$("#yrs").textContent="~"+res.years.toFixed(1)+" years on Telegram";
+ $("#young").style.display=res.young?"block":"none";
+ $("#score").textContent=res.score;$("#s-join").textContent=res.joined;$("#pts").textContent=fmt(S.pts);$("#rate").textContent="+"+rate()+"/h";
+ const v=vault(),cap=Math.max(1,8*rate());$("#vpts").textContent=fmt(v);$("#vbar").style.width=Math.min(100,v/cap*100)+"%";
+ const full=(Date.now()-S.vaultAt)>=8*H;$("#vnote").textContent=res.young?"Locked: account under 6 months.":full?"Vault is full! Claim now.":"Fills for 8 hours. Older account = faster.";$("#vclaim").disabled=v<1;
+ const today=new Date().toISOString().slice(0,10);const dd=S.lastDaily===today;$("#daily").disabled=dd;$("#daily").textContent=dd?"✅ Done today":"📅 Daily +"+dailyReward();$("#streak").textContent=S.streak?"🔥 "+S.streak+"-day streak":"";$("#dnote").textContent=dd?"Done · "+S.streak+" days in a row":"Not claimed yet today";
+  const left=S.bonusSpins>0?0:S.spinAt+spinInt()-Date.now();$("#spinbtn").disabled=left>0||spinning;$("#spinnote").textContent=S.bonusSpins>0?"You have "+S.bonusSpins+" bonus spin(s)!":left>0?"Next free spin in "+Math.floor(left/H)+"h "+Math.floor(left%H/60000)+"m (every "+(spinInt()/H).toFixed(1)+"h)":"Your free spin is ready!";
+ const mOk=S.done.length>=3||stepCount>=1,mLeft=S.mystAt+DAY-Date.now();$("#mystbtn").disabled=!mOk||mLeft>0;$("#mystnote").textContent=!mOk?"Locked. Finish all 3 tasks first.":mLeft>0?"Next box in "+Math.floor(mLeft/H)+"h "+Math.floor(mLeft%H/60000)+"m":"Your box is ready!";
+ renderTasks();const un=Math.max(0,invCount-S.claimedInv)+Math.max(0,stepCount-S.claimedStep);$("#fnew").textContent=un;$("#fclaim").disabled=un<1;$("#fspin").textContent=invCount?"Your spin timer is "+(100*Math.min(0.7,0.003*invCount)).toFixed(1)+"% faster.":"";
+ renderWallet();renderClub();checkStep()}
+setInterval(()=>{if(res)paint()},5000);
+function bump(e){e.classList.remove("pop");void e.offsetWidth;e.classList.add("pop")}
+/* ===== vault / daily / name tag ===== */
+$("#vclaim").onclick=()=>{const v=vault();if(v<1)return;addPts(v);S.vaultAt=Date.now();S.claims++;persist();paint();bump($("#pts"));toast("+"+v+" points claimed")};
+const dailyReward=()=>10+Math.min(S.streak,10)*2;
+$("#daily").onclick=()=>{const d=new Date(),today=d.toISOString().slice(0,10),y=new Date(d-DAY).toISOString().slice(0,10);if(S.lastDaily===today)return;S.streak=S.lastDaily===y?S.streak+1:1;const r=dailyReward();S.lastDaily=today;addPts(r);persist();paint();bump($("#pts"));toast("+"+r+" daily points")};
+/* ===== spin / mystery ===== */
+const PR=[5,10,20,50,100,200],W=[28,28,20,14,8,2];
+const MP=[50,100,200,300,500,1000],MW=[30,28,20,12,8,2];
+const pick=w=>{let r=Math.random()*100,i=0;for(;i<w.length-1;i++){if(r<w[i])break;r-=w[i]}return i};
+$("#wheel").replaceChildren(...PR.map((p,i)=>{const b=el("b");b.style.transform="rotate("+(i*60+30)+"deg)";const sp_=el("span",null,p);sp_.style.top="-92px";b.append(sp_);return b}));
+$("#spinbtn").onclick=()=>{if(spinning||!res)return;const bonus=S.bonusSpins>0;if(!bonus&&Date.now()-S.spinAt<spinInt())return;spinning=true;$("#spinbtn").disabled=true;
+ const i=pick(W);rot+=360*5+(360-(i*60+30))-(rot%360);$("#wheel").style.transform="rotate("+rot+"deg)";
+ setTimeout(()=>{spinning=false;if(bonus)S.bonusSpins--;else S.spinAt=Date.now();S.spins++;addPts(PR[i]);persist();paint();bump($("#pts"));toast("🎉 You won "+PR[i]+" points!")},4200)};
+$("#mystbtn").onclick=()=>{if(!res||Date.now()-S.mystAt<DAY)return;const i=pick(MW);S.mystAt=Date.now();addPts(MP[i]);persist();paint();bump($("#pts"));toast("🎁 Mystery box: +"+MP[i]+" points!")};
+/* ===== tasks ===== */
+const TASKS=[{id:"tg",t:"Join our Telegram channel",u:CH,p:50,e:"✈️"},{id:"x",t:"Follow DinoMeter on X",u:XURL,p:50,e:"🐦"},{id:"yt",t:"Subscribe on YouTube",u:YT,p:50,e:"▶️"}];
+function renderTasks(){const box=$("#tasks");box.replaceChildren();TASKS.forEach(k=>{const done=S.done.includes(k.id),waiting=pend[k.id]&&Date.now()-pend[k.id]<8000;
+ const r=el("div","task");const t=el("div","t");t.append(el("b",null,k.t),el("span",null,"+"+k.p+" points"));
+ const btn=el("button","btn sm"+(done?"":pend[k.id]&&!waiting?" g":""));
+ if(done){btn.textContent="✅ Done";btn.disabled=true}
+ else if(pend[k.id]){btn.textContent=waiting?"Wait…":"Claim";btn.disabled=!!waiting;btn.onclick=()=>{S.done.push(k.id);addPts(k.p);persist();paint();bump($("#pts"));toast("+"+k.p+" points")}}
+ else{btn.textContent="Go";btn.onclick=()=>{pend[k.id]=Date.now();if(tg&&k.u.includes("t.me")&&tg.openTelegramLink)tg.openTelegramLink(k.u);else if(tg&&tg.openLink)tg.openLink(k.u);else window.open(k.u,"_blank","noopener");paint();setTimeout(paint,8200)}}
+ const ic=el("span",null,k.e);ic.style.fontSize="26px";r.append(ic,t,btn);box.append(r)})}
+/* ===== friends & referral ===== */
+const link=()=>"https://t.me/"+BOT+"/"+APP+"?startapp=ref_"+(me?me.id:"");
+async function loadFriends(){$("#finv").textContent=invCount;$("#fstep").textContent=stepCount;if(!db||!me||!tu)return;
+ try{const q1=await getCountFromServer(query(collection(db,"refs"),where("inviter","==",me.id),where("ok","==",true)));invCount=q1.data().count;
+  const q2=await getCountFromServer(query(collection(db,"refs"),where("inviter","==",me.id),where("ok","==",true),where("step","==",true)));stepCount=q2.data().count;
+  $("#finv").textContent=invCount;$("#fstep").textContent=stepCount;paint()}catch(e){}}
+$("#fclaim").onclick=()=>{const a=Math.max(0,invCount-S.claimedInv),b=Math.max(0,stepCount-S.claimedStep);if(a+b<1)return;S.claimedInv+=a;S.claimedStep+=b;S.bonusSpins+=b;addPts(a*50+b*300);persist();paint();bump($("#pts"));toast("+"+(a*50+b*300)+" points"+(b?" and "+b+" bonus spin(s)":""))};
+$("#invbtn").onclick=()=>shareLink("I am a "+LEVELS[res.li].n+" on DinoMeter 🦖 What is your Dino level?");
+function shareLink(t){if(!me)return;const u="https://t.me/share/url?url="+encodeURIComponent(link())+"&text="+encodeURIComponent(t);if(tg&&tg.openTelegramLink)tg.openTelegramLink(u);else window.open(u,"_blank","noopener")}
+$("#copybtn").onclick=async()=>{try{await navigator.clipboard.writeText(link());toast("Link copied")}catch(e){toast(link())}};
+async function registerRef(){if(!sp||!/^ref_\d{1,12}$/.test(sp)||!tu)return;const inv=Number(sp.slice(4));if(inv===me.id)return;try{if(localStorage.getItem("dm_ref_"+me.id))return}catch(e){}
+ const tryIt=async()=>{if(!db||!uid)return setTimeout(tryIt,1500);try{await setDoc(doc(db,"refs","r"+me.id),{inviter:inv,invitee:me.id,uid:uid,ok:!res.young,step:false,t:Date.now()});try{localStorage.setItem("dm_ref_"+me.id,"1")}catch(e){}}catch(e){}};tryIt()}
+function checkStep(){if(!sp||!tu||S.stepSent||S.done.length<3||!S.lastDaily||!db||!uid||res.young)return;S.stepSent=true;persist();
+ setDoc(doc(db,"refs","r"+me.id),{step:true},{merge:true}).catch(()=>{S.stepSent=false})}
+/* ===== battle ===== */
+async function battleInit(){if(!sp||!/^ref_\d{1,12}$/.test(sp)||!tu)return;const inv=Number(sp.slice(4));if(inv===me.id)return;
+ const t=async()=>{if(!db||!uid)return setTimeout(t,1500);try{const s=await getDocs(query(collection(db,"users"),where("tgId","==",inv),limit(1)));if(s.empty)return;const x=s.docs[0].data();const nm=(x.hide||!x.name)?"your friend":x.name;
+  $("#battlecard").style.display="block";const win=res.score>x.score,tie=res.score===x.score;$("#btitle").textContent="⚔️ Battle vs "+nm;$("#btext").textContent="You "+res.score+" · "+nm+" "+x.score+" → "+(tie?"It is a tie! 🤝":win?"You are the older OG! 🎉":nm+" is the older OG!")}catch(e){}};t()}
+/* ===== leaderboard / league ===== */
+$$(".seg button").forEach(b=>b.onclick=()=>{$$(".seg button").forEach(x=>x.classList.toggle("on",x===b));topMode=b.dataset.m;loadLb()});
+function leagueCard(){const box=$("#lgcard");if(topMode!=="wkKey"||!S){box.style.display="none";return}box.style.display="block";box.replaceChildren();
+ const w=S.wkId===weekId()?S.wk:0;let li=0;LEAGUES.forEach((l,i)=>{if(w>=l.min)li=i});const nx=LEAGUES[li+1];
+ box.append(el("b",null,LEAGUES[li].e+" "+LEAGUES[li].n+" league · "+fmt(w)+" pts this week"));
+ const lg=el("div","lg");LEAGUES.forEach((l,i)=>lg.append(el("span",i===li?"on":"",l.e+"\n"+l.n)));box.append(lg);
+ const left=weekEnd()-Date.now();box.append(el("div","note","Week ends in "+Math.floor(left/DAY)+"d "+Math.floor(left%DAY/H)+"h"+(nx?" · "+fmt(nx.min-w)+" more points to "+nx.n:"")))}
+async function loadLb(){const box=$("#lb");leagueCard();if(!db)return box.textContent="Leaderboard unavailable right now.";
+ try{const s=await getDocs(query(collection(db,"users"),orderBy(topMode,"desc"),limit(20)));box.replaceChildren();let i=0;const cw=weekId();
+  s.forEach(d=>{const x=d.data();if(topMode==="wkKey"&&Math.floor(x.wkKey/1e7)!==cw)return;i++;const r=el("div","lb"+(d.id===uid?" me":""));
+   r.append(el("span","n",i<4?["🥇","🥈","🥉"][i-1]:i),el("span","nm",(LEVELS[x.level]||LEVELS[0]).e+" "+(x.hide||!x.name?"Anonymous Dino":String(x.name).slice(0,24))),el("span","sc",topMode==="pts"?fmt(x.pts||0):topMode==="wkKey"?fmt(x.wkKey%1e7):x.score));box.append(r)});
+  if(!i)box.textContent="Be the first on the board!"}catch(e){box.textContent="Could not load the board. Try again later."}}
+async function rank(){if(!db||!res||!tu)return;try{const c=await getCountFromServer(query(collection(db,"users"),where("score",">",res.score)));$("#s-rank").textContent="#"+(c.data().count+1)}catch(e){}}
+
+/* ===== Dino Club missions ===== */
+const eligible=()=>invCount>=3&&S.tagDone&&S.bioDone;
+function renderClub(){const box=$("#missions");if(!box||!S)return;box.replaceChildren();const today=new Date().toISOString().slice(0,10);
+ if(tagOk()&&!S.tagSince&&!S.tagDone){S.tagSince=Date.now();persist()}
+ if(!tagOk()&&S.tagSince&&!S.tagDone){S.tagSince=0;persist()}
+ const row=(ic,title,sub,btn)=>{const r=el("div","task");const i=el("span",null,ic);i.style.fontSize="24px";const t=el("div","t");t.append(el("b",null,title),el("span",null,sub));r.append(i,t);if(btn)r.append(btn);box.append(r)};
+ const mk=(txt,fn,dis,cls)=>{const b=el("button","btn sm"+(cls?" "+cls:""),txt);b.disabled=!!dis;if(fn)b.onclick=fn;return b};
+ row("👥","Invite 3 friends (required)",Math.min(invCount,3)+" of 3 joined",mk(invCount>=3?"✅ Done":"Invite",invCount>=3?null:()=>$("#invbtn").click(),invCount>=3));
+ const wait=S.tagSince?S.tagSince+DAY-Date.now():DAY;
+ row("🏷️","Add \"Dino\" to your Telegram name (required)",S.tagDone?"Done · +1,000 received":!tagOk()?"Put the word Dino in your first name, then keep it for 24 hours":wait>0?"Keep it for "+Math.floor(wait/H)+"h "+Math.floor(wait%H/60000)+"m more, then claim +1,000":"24 hours done! Claim +1,000",
+  S.tagDone?mk("✅ Done",null,true):mk("Claim +1,000",()=>{if(!tagOk())return toast("Your name no longer has Dino");if(Date.now()-S.tagSince<DAY)return toast("Wait for 24 hours");S.tagDone=true;addPts(1000);persist();paint();bump($("#pts"));toast("🎉 +1,000 points")},!tagOk()||wait>0,"g"));
+ row("🔗","Put your invite link in your Telegram bio (required)",S.bioDone?"Done · +300 received":"Edit your Telegram bio and paste your link. We cannot check bios, so please be honest",
+  S.bioDone?mk("✅ Done",null,true):(()=>{const w=el("div");w.style.display="grid";w.style.gap="6px";const c=mk("Copy link",()=>$("#copybtn").click());const d=mk("I did it +300",()=>{S.bioDone=true;addPts(300);persist();paint();bump($("#pts"));toast("+300 points")},false,"g");w.append(c,d);return w})());
+ const storyDone=S.lastStory===today,sw=S.storyAt&&Date.now()-S.storyAt<15000,sready=S.storyAt&&!sw;
+ row("📸","Post a Telegram story every day","+300 daily. "+(storyDone?"Done today":"Post the story, then come back and claim"),
+  storyDone?mk("✅ Done",null,true):sready?mk("Claim +300",()=>{S.lastStory=today;S.storyAt=0;addPts(300);persist();paint();bump($("#pts"));toast("+300 story points")},false,"g"):mk(sw?"Wait…":"Post story",postStory,sw));
+ const n=(invCount>=3)+S.tagDone+S.bioDone;$("#clubstat").textContent=eligible()?"✅ Eligible":n+"/3 done"}
+function postStory(){if(!tg||!tg.shareToStory)return toast("Please update Telegram to post stories");
+ try{tg.shareToStory(location.origin+"/story.png",{text:"What is your Dino level? 🦖 Check your Telegram account age 👉 https://t.me/"+BOT+"/"+APP+"?startapp=ref_"+me.id,widget_link:{url:link(),name:"DinoMeter"}});S.storyAt=Date.now();persist();paint();setTimeout(paint,15500)}catch(e){toast("Could not open the story editor")}}
+/* ===== achievements / code / pass / battle sheets ===== */
+const ACH=()=>[["First vault claim",S.claims>=1],["Vault x25",S.claims>=25],["7-day streak",S.streak>=7],["30-day streak",S.streak>=30],["10 spins",S.spins>=10],["50 spins",S.spins>=50],["All 3 tasks",S.done.length>=3],["First friend",invCount>=1],["5 friends",invCount>=5],["10 friends",invCount>=10],["1,000 points",S.pts>=1000],["10,000 points",S.pts>=10000],["T-Rex or higher",res.li>=3],["Telegram Premium",!!me.premium],["Shared a card",S.shared>=1],["Used a code",S.codes.length>=1],["TON wallet connected",!!S.wallet]];
+document.addEventListener("click",e=>{const b=e.target.closest("[data-sheet]");if(!b||!res)return;const k=b.dataset.sheet;
+ if(k==="ach"){const L=ACH();const done=L.filter(x=>x[1]).length;const w=el("div");L.forEach(x=>{const r=el("div","ach"+(x[1]?"":" lock"));r.append(el("span",null,x[1]?"✅":"🔒"),el("div","t",x[0]));w.append(r)});sheet(el("h2",null,"🏅 Awards "+done+" of "+L.length),w,closeB())}
+ if(k==="code"){const inp=el("input","id");inp.placeholder="Enter code";inp.autocapitalize="characters";const go_=el("button","btn g","Redeem");go_.onclick=()=>redeem(inp.value);sheet(el("h2",null,"🔑 Enter a code"),el("p","note","Codes are posted in our Telegram channel."),inp,go_,closeB())}
+ if(k==="pass"){const p=el("div","pass");p.append(el("div","note","DINOMETER PASS"),el("div","no","#"+(S.no||"—")),el("div",null,"Since "+res.joined+" · "+eraOf(res.joined)),el("div",null,"Dino score "+res.score+" · "+LEVELS[res.li].e+" "+LEVELS[res.li].n),el("div","note","Account number "+me.id));const sh=el("button","btn g","📤 Share my Pass");sh.onclick=()=>{closeSheet();$("#sharebtn").click()};sheet(el("h2",null,"🪪 Your Dino Pass"),p,el("p","note","A fun collectible card. It has no money value and is not a whitelist or token."),sh,closeB())}
+ if(k==="battle"){shareLink("Who is the OG here? 🦖 Open DinoMeter and battle me!")}
+ if(k==="card"){$("#sharebtn").click()}
+});
+function closeB(){const b=el("button","btn w","Close");b.onclick=closeSheet;return b}
+async function redeem(raw){const c=String(raw||"").trim().toUpperCase();if(!/^[A-Z0-9_-]{3,20}$/.test(c))return toast("Invalid code");if(S.codes.includes(c))return toast("You already used this code");if(!db||!uid)return toast("Try again in a moment");
+ try{const d=await getDoc(doc(db,"codes",c));if(!d.exists())return toast("Invalid code");const x=d.data();if(x.exp&&Date.now()>x.exp)return toast("This code has expired");const p=Math.min(1000,Math.max(0,parseInt(x.pts)||0));if(!p)return toast("Invalid code");
+  S.codes.push(c);addPts(p);persist();paint();closeSheet();bump($("#pts"));toast("🎉 Code accepted: +"+p+" points")}catch(e){toast("Could not check the code")}}
+/* ===== TON wallet (TON Connect) ===== */
+function rawToShort(a){return a?a.slice(0,5)+"…"+a.slice(-4):""}
+function initTon(){if(tcui)return;const root=$("#ton-btn");
+ if(!window.TON_CONNECT_UI){$("#wnote").textContent="Wallet connect could not load. Check your internet and reopen the app.";return}
+ try{tcui=new TON_CONNECT_UI.TonConnectUI({manifestUrl:location.origin+"/tonconnect-manifest.json",buttonRootId:"ton-btn",actionsConfiguration:{twaReturnUrl:"https://t.me/"+BOT+"/"+APP}});
+  tcui.onStatusChange(w=>{walletAddr=w&&w.account?w.account.address:"";onWallet()})}catch(e){$("#wnote").textContent="Wallet connect is not ready yet."}}
+function renderWallet(){if(!S)return;$("#wstat").textContent=walletAddr?rawToShort(walletAddr):"Not connected"}
+async function onWallet(){renderWallet();if(!walletAddr||!S)return;S.wallet=walletAddr;persist();
+ $("#wnote").textContent="Checking your wallet age…";
+ try{const r=await fetch("https://toncenter.com/api/v3/transactions?account="+encodeURIComponent(walletAddr)+"&limit=1&sort=asc");if(!r.ok)throw 0;const j=await r.json();const t=j.transactions&&j.transactions[0];const ts=t&&(t.now||t.utime);
+  if(!ts){$("#wnote").textContent="This wallet has no history yet, so no bonus. Use it for a while and reconnect.";return}
+  const yrs=(Date.now()/1000-ts)/(YEAR/1000);
+  if(yrs<MIN_AGE){$("#wnote").textContent="Wallet is under 6 months old (score 0). No bonus.";return}
+  if(S.walletBonus){$("#wnote").textContent="Wallet age: "+yrs.toFixed(1)+" years. Bonus already received.";return}
+  const b=Math.round(Math.min(yrs,5)*100);S.walletBonus=true;addPts(b);persist();paint();bump($("#pts"));$("#wnote").textContent="Wallet age: "+yrs.toFixed(1)+" years. Bonus +"+b+" points!";toast("👛 Wallet bonus +"+b+" points")}
+ catch(e){$("#wnote").textContent="Could not check the wallet age right now. Reconnect later."}}
+/* ===== firebase ===== */
+try{if(!fbOk)throw 0;const app=initializeApp(FB);const auth=getAuth(app);db=getFirestore(app);
+ onAuthStateChanged(auth,async u=>{if(!u)return;uid=u.uid;if(S&&tu){try{const d=await getDoc(doc(db,"users",uid));if(d.exists()){const x=d.data();if(x.pts>S.pts){["pts","vaultAt","spinAt","streak","lastDaily","done","claimedInv","claimedStep","bonusSpins","mystAt","spins","claims","shared","codes","no"].forEach(k=>{if(x[k]!==undefined)S[k]=x[k]});S.walletBonus=S.walletBonus||false}}
+   if(!S.no){const c=await getCountFromServer(collection(db,"users"));S.no=c.data().count+1;persist()}}catch(e){}paint();push();rank();loadFriends()}});signInAnonymously(auth).catch(()=>{})}catch(e){}
+/* ===== share card ===== */
+const DINO_SVG=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="120 90 580 440" width="580" height="440"><g id="dino">   <!-- back spikes -->   <g fill="#ffb84d" stroke="#0d1b2a" stroke-width="10" stroke-linejoin="round">     <path d="M250 250 L300 150 L350 235 Z"/>     <path d="M345 215 L405 110 L455 215 Z"/>     <path d="M450 215 L515 120 L560 235 Z"/>   </g>   <!-- head -->   <path d="M170 330 C170 250 240 215 330 215 L470 215 C580 215 660 270 660 360 C660 450 590 500 490 500 L300 500 C220 500 170 430 170 330 Z" fill="#5be37d" stroke="#0d1b2a" stroke-width="12" stroke-linejoin="round"/>   <!-- belly/jaw -->   <path d="M290 500 C230 500 190 455 178 400 C260 440 420 450 650 410 C640 465 580 500 490 500 Z" fill="#b8f5a8" stroke="#0d1b2a" stroke-width="10" stroke-linejoin="round"/>   <!-- cheek -->   <circle cx="330" cy="400" r="26" fill="#ff8fa3" opacity=".85"/>   <!-- eye -->   <circle cx="395" cy="320" r="50" fill="#fff" stroke="#0d1b2a" stroke-width="10"/>   <circle cx="410" cy="322" r="24" fill="#0d1b2a"/>   <circle cx="419" cy="312" r="8" fill="#fff"/>   <!-- nostril + smile -->   <ellipse cx="610" cy="320" rx="11" ry="15" fill="#0d1b2a"/>   <path d="M470 420 C520 450 590 445 625 410" fill="none" stroke="#0d1b2a" stroke-width="10" stroke-linecap="round"/>   <!-- little teeth -->   <path d="M540 440 l12 22 l12 -22 M585 432 l11 20 l11 -22" fill="#fff" stroke="#0d1b2a" stroke-width="6" stroke-linejoin="round"/> </g> </svg>`;
+function makeCard(){return new Promise(ok=>{const W=1080,Hh=1350,c=document.createElement("canvas");c.width=W;c.height=Hh;const x=c.getContext("2d");
+ const g=x.createRadialGradient(W/2,300,50,W/2,500,1100);g.addColorStop(0,"#1f6a5a");g.addColorStop(1,"#0b2a24");x.fillStyle=g;x.fillRect(0,0,W,Hh);
+ const img=new Image();img.onload=()=>{x.drawImage(img,W/2-330,170,660,500);const L=LEVELS[res.li];x.textAlign="center";
+  x.fillStyle="#fff";x.font="900 100px system-ui,Arial";x.fillText(L.e+" "+L.n,W/2,800);x.fillStyle="#ffd24d";x.font="800 54px system-ui,Arial";x.fillText("~"+res.years.toFixed(1)+" years on Telegram",W/2,880);
+  x.fillStyle="#0a1a17";x.beginPath();x.roundRect(140,940,800,40,20);x.fill();const gg=x.createLinearGradient(140,0,940,0);gg.addColorStop(0,"#5be37d");gg.addColorStop(1,"#ff9f43");x.fillStyle=gg;x.beginPath();x.roundRect(140,940,Math.max(40,800*res.score/100),40,20);x.fill();
+  x.fillStyle="#fff";x.font="800 64px system-ui,Arial";x.fillText("Dino score "+res.score+"/100",W/2,1080);x.fillStyle="#9fd6c9";x.font="600 38px system-ui,Arial";x.fillText("How old is YOUR account? Find your Dino level",W/2,1180);
+  x.fillStyle="#5be37d";x.font="900 52px system-ui,Arial";x.fillText("DinoMeter  ·  @"+BOT,W/2,1260);c.toBlob(b=>ok(b),"image/png")};
+ img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(DINO_SVG)})}
+$("#sharebtn").onclick=async()=>{if(!res)return toast("Open in Telegram first");const b=await makeCard();const im=$("#shareimg");im.src=URL.createObjectURL(b);im.style.display="block";$("#shnote").style.display="block";S.shared++;persist();
+ const f=new File([b],"dinometer.png",{type:"image/png"});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:"I am a "+LEVELS[res.li].n+"! Find your Dino level 👉 https://t.me/"+BOT+"/"+APP});return}}catch(e){}im.scrollIntoView({behavior:"smooth"})};
+boot();
+</script></body></html>
